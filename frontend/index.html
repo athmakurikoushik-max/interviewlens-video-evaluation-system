@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>InterviewLens | ML Suite</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #3b82f6; --bg: #0b0f1a; --card: #141b2d; --text: #ffffff; --border: #1f2937; --input-bg: rgba(255,255,255,0.05); }
+        [data-theme="light"] { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --border: #cbd5e1; --input-bg: #f1f5f9; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; transition: 0.3s; }
+        body { background: var(--bg); color: var(--text); padding: 40px; }
+        
+        .logo-hexagon { width: 50px; height: 50px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); display: flex; align-items: center; justify-content: center; color: white; font-weight: 800; animation: pulse 3s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0px var(--primary); } 50% { transform: scale(1.1); box-shadow: 0 0 20px var(--primary); } }
+        
+        input[type="text"] { width: 100%; padding: 14px; margin: 15px 0; border-radius: 12px; background: var(--input-bg); color: var(--text); border: 2px solid var(--border); font-weight: 600; }
+        .video-container { position: relative; width: 100%; border-radius: 18px; overflow: hidden; background: #000; border: 2px solid var(--border); }
+        .scanner-beam { position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: var(--primary); box-shadow: 0 0 15px var(--primary); z-index: 10; display: none; animation: scan 2s linear infinite; }
+        @keyframes scan { 0% { top: 0%; } 100% { top: 100%; } }
+        
+        .auth-layer { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .panel { background: var(--card); border-radius: 28px; padding: 35px; border: 1px solid var(--border); margin-bottom: 25px; }
+        #dashboard { display: none; max-width: 1200px; margin: auto; }
+        .btn { padding: 14px 24px; border-radius: 14px; font-weight: 800; cursor: pointer; border: none; }
+        .btn-primary { background: linear-gradient(to right, #3b82f6, #2563eb); color: white; width: 100%; }
+        .m-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 25px 0; }
+        .m-box { padding: 18px; background: rgba(125,125,125,0.05); border-radius: 18px; text-align: center; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
+        tr td { background: rgba(125,125,125,0.03); padding: 15px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    </style>
+</head>
+<body data-theme="dark">
+    <div id="authLayer" class="auth-layer">
+        <div class="panel" style="width: 400px; text-align: center;">
+            <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:20px;"><div class="logo-hexagon">IL</div><h2 style="color:white">InterviewLens</h2></div>
+            <video id="webcam" autoplay muted style="width:100%; border-radius:15px; transform:scaleX(-1); border:3px solid var(--primary)"></video>
+            <button class="btn btn-primary" style="margin-top:20px" onclick="handleAuth()">SECURE ACCESS</button>
+        </div>
+    </div>
+
+    <div id="dashboard">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:40px;">
+            <div style="display:flex; align-items:center; gap:12px;"><div class="logo-hexagon">IL</div><h2 style="font-weight:800">InterviewLens</h2></div>
+            <div>
+                <button class="btn" style="background:#1e293b; color:white" onclick="toggleTheme()">🌓 Theme</button>
+                <button class="btn" style="background:#ef4444; color:white" onclick="resetSystem()">🧹 Wipe</button>
+                <button class="btn" style="background:#64748b; color:white" onclick="location.reload()">🔒 Logout</button>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px;">
+            <div class="panel">
+                <h3>Neural Capture</h3>
+                <input type="text" id="cName" placeholder="Candidate Full Name">
+                <div class="video-container">
+                    <div id="scanner" class="scanner-beam"></div>
+                    <div id="overlay" style="position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(59,130,246,0.1); color:var(--primary); font-weight:900; z-index:9">EXTRACTING BIOMETRICS...</div>
+                    <video id="view" controls style="width:100%; aspect-ratio:16/9"></video>
+                </div>
+                <input type="file" id="vFile" accept="video/*" style="margin-top:20px">
+                <button id="runBtn" class="btn btn-primary" style="margin-top:20px" onclick="run()">LAUNCH ANALYSIS</button>
+            </div>
+            <div class="panel">
+                <h3>Predictive Analytics</h3>
+                <div class="m-grid">
+                    <div class="m-box"><span style="font-size:10px; color:#64748b">AUDIO</span><br><b id="ae_val">--</b></div>
+                    <div class="m-box"><span style="font-size:10px; color:#64748b">FACE</span><br><b id="fc_val">--</b></div>
+                    <div class="m-box"><span style="font-size:10px; color:#64748b">BEHAVIOR</span><br><b id="bs_val">--</b></div>
+                    <div class="m-box"><span style="font-size:10px; color:#64748b">INTEGRITY</span><br><b id="is_val">--</b></div>
+                </div>
+                <div style="height:250px"><canvas id="myChart"></canvas></div>
+                <div id="banner" style="margin-top:25px; padding:20px; border-radius:15px; text-align:center; font-weight:900; display:none"></div>
+            </div>
+        </div>
+        <div class="panel" style="margin-top:25px"><h3>Audit Trail</h3><table><tbody id="hist"></tbody></table></div>
+    </div>
+
+<script>
+let chart = null;
+function toggleTheme() { document.body.dataset.theme = document.body.dataset.theme === "dark" ? "light" : "dark"; }
+async function startCam() { const s = await navigator.mediaDevices.getUserMedia({video:true}); document.getElementById('webcam').srcObject = s; }
+
+async function handleAuth() {
+    const v = document.getElementById('webcam'), c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    c.toBlob(async b => {
+        const fd = new FormData(); fd.append("file", b);
+        const r = await fetch("http://127.0.0.1:8000/biometric_access", {method:"POST", body:fd});
+        const d = await r.json();
+        // FIXED LOGIN LOGIC
+        if(d.status === "registered") {
+            alert("Master Identity Enrolled."); unlock();
+        } else if(d.status === "success") {
+            unlock();
+        } else {
+            alert("Biometric Mismatch: Access Denied.");
+        }
+    });
+}
+
+function unlock() { document.getElementById('authLayer').style.display='none'; document.getElementById('dashboard').style.display='block'; initChart(); loadHistory(); }
+
+async function run() {
+    const f = document.getElementById('vFile').files[0], n = document.getElementById('cName').value;
+    if(!f || !n) return alert("Missing info.");
+    document.getElementById('scanner').style.display = 'block';
+    document.getElementById('overlay').style.display = 'flex';
+    const fd = new FormData(); fd.append("video", f);
+    const r = await fetch(`http://127.0.0.1:8000/analyze?name=${n}`, {method:"POST", body:fd});
+    const d = await r.json();
+    document.getElementById('scanner').style.display = 'none';
+    document.getElementById('overlay').style.display = 'none';
+    if(d.status === "error") return alert(d.message);
+    update(d); loadHistory();
+}
+
+function update(d) {
+    document.getElementById('ae_val').innerText = d.audio_energy+"%"; document.getElementById('fc_val').innerText = d.facial_consistency+"%";
+    document.getElementById('bs_val').innerText = d.behavioral_score+"%"; document.getElementById('is_val').innerText = d.integrity_score+"%";
+    chart.data.datasets[0].data = [d.audio_energy, d.facial_consistency, d.behavioral_score, d.integrity_score, d.final_score]; chart.update();
+    const b = document.getElementById('banner'); b.style.display = 'block'; b.innerText = `ML RESULT: ${d.final_score}% - ${d.decision.toUpperCase()}`;
+    b.style.background = d.decision === "Eligible" ? "#10b981" : "#ef4444"; b.style.color = "white";
+    if(d.decision === "Eligible") confetti({particleCount: 150});
+}
+
+async function loadHistory() {
+    const r = await fetch("http://127.0.0.1:8000/history"); const d = await r.json();
+    document.getElementById('hist').innerHTML = d.map(x => `<tr><td><b style="color:var(--primary)">${x.candidate_name}</b></td><td>A:${x.audio_energy}% | F:${x.facial_consistency}%</td><td style="font-weight:800">${x.final_score}%</td><td style="color:${x.decision==='Eligible'?'#10b981':'#ef4444'}; font-weight:800">${x.decision.toUpperCase()}</td></tr>`).join('');
+}
+
+function initChart() {
+    chart = new Chart(document.getElementById('myChart'), {
+        type:'bar', data: { labels:['AUDIO','FACE','BEHAVIOR','INTEGRITY','PREDICTION'], datasets:[{data:[0,0,0,0,0], backgroundColor:['#10b981','#8b5cf6','#f59e0b','#ec4899','#3b82f6'], borderRadius:8}]},
+        options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, max:100, ticks:{color:'#64748b'}}, x:{ticks:{color:'#64748b'}}}}
+    });
+}
+async function resetSystem() { if(confirm("Wipe all data?")) { await fetch("http://127.0.0.1:8000/reset_system", {method:"POST"}); location.reload(); } }
+document.getElementById('vFile').onchange = e => document.getElementById('view').src=URL.createObjectURL(e.target.files[0]);
+window.onload = startCam;
+</script>
+</body>
+</html>

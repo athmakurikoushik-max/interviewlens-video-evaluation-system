@@ -1,0 +1,11 @@
+
+fastapi
+uvicorn
+librosa
+numpy
+openai-whisper
+opencv-python
+fer
+scikit-learn
+joblib
+python-multipart
